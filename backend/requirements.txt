@@ -1,0 +1,11 @@
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+python-dotenv>=1.0.0
+requests>=2.31.0
+groq>=0.9.0
+faster-whisper>=1.0.0
+# piper-tts is invoked via CLI; install the binary separately:
+# https://github.com/rhasspy/piper/releases
+# GPU acceleration for faster-whisper (already installed if torch+cuda present):
+# torch>=2.0.0  -- install with: pip install torch --index-url https://download.pytorch.org/whl/cu118

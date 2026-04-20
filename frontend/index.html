@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Voice Avatar</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+    header{width:100%;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.08);padding:14px 24px;display:flex;align-items:center;gap:12px}
+    header h1{font-size:18px;font-weight:700;color:#fff}
+    .badge{margin-left:auto;font-size:12px;background:#1a3a2a;color:#4ade80;padding:3px 10px;border-radius:20px;font-weight:600;display:flex;align-items:center;gap:5px}
+    .live-dot{width:7px;height:7px;background:#4ade80;border-radius:50%;animation:pulse-green 1.5s infinite}
+    @keyframes pulse-green{0%,100%{opacity:1}50%{opacity:.3}}
+    .app{width:100%;max-width:960px;padding:20px 16px 130px;display:flex;flex-direction:column;gap:16px}
+    .mode-bar{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 16px}
+    .mode-bar label{font-size:13px;font-weight:600;color:#94a3b8}
+    .mode-bar select{border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:5px 10px;font-size:14px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;outline:none}
+    .mode-bar select option{background:#1e2130}
+    /* single avatar */
+    .avatar-box{width:100%;background:#000;border-radius:20px;overflow:hidden;position:relative;min-height:300px;max-height:80vh;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 40px rgba(0,0,0,.6)}
+    .avatar-box img,.avatar-box video{width:100%;height:100%;object-fit:contain;display:block}
+    .avatar-placeholder{width:100%;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#475569}
+    .avatar-placeholder .icon{font-size:56px}
+    .avatar-placeholder p{font-size:15px}
+    .transcript-overlay{position:absolute;bottom:0;left:0;right:0;padding:16px 20px 20px;background:linear-gradient(transparent,rgba(0,0,0,.85));display:flex;flex-direction:column;gap:6px}
+    .transcript-user{font-size:13px;color:#94a3b8;font-style:italic}
+    .transcript-user span{color:#60a5fa;font-weight:600;font-style:normal}
+    .transcript-ai{font-size:16px;color:#fff;font-weight:500;line-height:1.5;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+    .vid-badge{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.7);border-radius:20px;padding:5px 12px;font-size:12px;display:flex;align-items:center;gap:6px}
+    .spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.1);border-top-color:#60a5fa;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    /* debate layout */
+    .debate-arena{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .debater-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+    .debater-card.active-speaker{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.3)}
+    .debater-header{padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#94a3b8;border-bottom:1px solid rgba(255,255,255,.06)}
+    .debater-header .turn-badge{margin-left:auto;font-size:11px;background:#f59e0b;color:#000;padding:2px 8px;border-radius:10px;font-weight:700}
+    .debater-video-box{position:relative;min-height:220px;background:#000;display:flex;align-items:center;justify-content:center;flex:1}
+    .debater-video-box img,.debater-video-box video{width:100%;height:100%;object-fit:contain;max-height:280px}
+    .debater-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#475569;padding:30px;text-align:center;height:220px}
+    .debater-placeholder .icon{font-size:36px}
+    .debater-transcript{padding:10px 14px;font-size:13px;color:#cbd5e1;line-height:1.5;min-height:60px;border-top:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.2)}
+    .debater-transcript .thinking{color:#475569;font-style:italic}
+    .debate-setup{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+    .debate-setup h3{font-size:14px;font-weight:600;color:#94a3b8}
+    .debate-uploads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .face-upload-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border-radius:10px;border:1.5px dashed rgba(255,255,255,.2);background:rgba(255,255,255,.04);font-size:13px;cursor:pointer;color:#94a3b8;transition:all .2s}
+    .face-upload-btn:hover{border-color:#60a5fa;color:#60a5fa;background:rgba(96,165,250,.08)}
+    .face-upload-btn input{display:none}
+    .face-upload-btn.has-image{border-style:solid;border-color:#4ade80;color:#4ade80;background:rgba(74,222,128,.06)}
+    .debate-start-btn{padding:11px;border-radius:10px;border:none;background:#f59e0b;color:#000;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s}
+    .debate-start-btn:hover:not(:disabled){background:#d97706}
+    .debate-start-btn:disabled{opacity:.4;cursor:not-allowed}
+    .debate-rounds{display:flex;align-items:center;gap:8px;font-size:13px;color:#94a3b8}
+    .debate-rounds select{border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:4px 8px;font-size:13px;background:rgba(255,255,255,.08);color:#fff;outline:none}
+    .debate-rounds select option{background:#1e2130}
+    /* shared upload + error */
+    .upload-row{display:flex;gap:12px;align-items:center}
+    .error-toast{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5;border-radius:10px;padding:9px 13px;font-size:13px}
+    /* input bar */
+    .input-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(15,17,23,.95);border-top:1px solid rgba(255,255,255,.08);padding:12px 16px;display:flex;justify-content:center;backdrop-filter:blur(10px)}
+    .input-inner{width:100%;max-width:960px;display:flex;gap:10px;align-items:center}
+    .text-input{flex:1;border:1.5px solid rgba(255,255,255,.12);border-radius:24px;padding:11px 20px;font-size:14px;outline:none;transition:border-color .2s;background:rgba(255,255,255,.07);color:#fff}
+    .text-input::placeholder{color:#475569}
+    .text-input:focus{border-color:#60a5fa;background:rgba(255,255,255,.1)}
+    .text-input:disabled{opacity:.5}
+    .send-btn{width:44px;height:44px;border-radius:50%;border:none;background:#3b82f6;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,opacity .2s;flex-shrink:0}
+    .send-btn:hover:not(:disabled){background:#2563eb}
+    .send-btn:disabled{opacity:.35;cursor:not-allowed}
+    .mic-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;color:#fff}
+    .mic-btn:hover:not(:disabled){border-color:#60a5fa;background:rgba(96,165,250,.1)}
+    .mic-btn.recording{background:rgba(239,68,68,.15);border-color:#ef4444;animation:pulse-red 1s infinite}
+    .mic-btn:disabled{opacity:.35;cursor:not-allowed}
+    @keyframes pulse-red{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
+    .hidden-audio{display:none}
+    @media(max-width:600px){.debate-arena,.debate-uploads{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useEffect, useCallback } = React;
+const API = 'http://localhost:8000';
+
+const MODES = [
+  { value: 'assistant', label: '🤖 AI Assistant' },
+  { value: 'parent',    label: '👨‍👩‍👧 Parent'       },
+  { value: 'debate',    label: '⚔️ Debate'         },
+];
+
+const MODE_PROMPTS = {
+  assistant: 'You are a helpful, concise AI assistant.',
+  parent:    'You are a warm, caring parent giving thoughtful advice.',
+};
+
+// ── Helpers ──────────────────────────────────────────────────────
+async function callChat(message, systemPrompt, usePremium, gender) {
+  const res = await fetch(`${API}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ 
+      message, 
+      system_prompt: systemPrompt,
+      use_premium_tts: usePremium,
+      gender: gender
+    }),
+  });
+  if (!res.ok) throw new Error((await res.json()).detail || 'Chat failed');
+  return res.json(); // { reply, audio_url }
+}
+
+async function generateLipsync(imageFile, audioUrl) {
+  const blob  = await (await fetch(`${API}${audioUrl}`)).blob();
+  const audio = new File([blob], 'reply.mp3', { type: 'audio/mpeg' });
+  const form  = new FormData();
+  form.append('image', imageFile);
+  form.append('audio', audio);
+  const res = await fetch(`${API}/generate-video`, { method: 'POST', body: form });
+  if (!res.ok) throw new Error((await res.json()).detail || 'Lipsync failed');
+  return (await res.json()).video_url;
+}
+
+function pollUntilReady(videoUrl, onReady) {
+  const id = setInterval(async () => {
+    try {
+      const d = await (await fetch(`${API}/video-status?video_url=${encodeURIComponent(videoUrl)}`)).json();
+      if (d.ready) { clearInterval(id); onReady(); }
+    } catch {}
+  }, 2000);
+  return id;
+}
+
+// ── Single avatar mode ────────────────────────────────────────────
+function SingleMode({ mode }) {
+  const [text, setText]             = useState('');
+  const [loading, setLoading]       = useState(false);
+  const [recording, setRecording]   = useState(false);
+  const [error, setError]           = useState('');
+  const [userText, setUserText]     = useState('');
+  const [aiText, setAiText]         = useState('');
+  const [imageFile, setImageFile]   = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [videoUrl, setVideoUrl]     = useState(null);
+  const [vidStatus, setVidStatus]   = useState('idle');
+  const [statusMsg, setStatusMsg]   = useState('');
+  const [usePremiumTTS, setUsePremiumTTS] = useState(false); // Premium TTS toggle
+  const [gender, setGender]         = useState('Man'); // Voice gender selection
+  const mediaRef = useRef(null); const chunksRef = useRef([]);
+  const pollRef  = useRef(null); const audioRef  = useRef(null);
+  useEffect(() => () => pollRef.current && clearInterval(pollRef.current), []);
+
+  const startLipsync = async (audioUrl) => {
+    if (!imageFile) return;
+    setVidStatus('generating'); setVideoUrl(null);
+    try {
+      const vUrl = await generateLipsync(imageFile, audioUrl);
+      pollRef.current = pollUntilReady(vUrl, () => {
+        setVideoUrl(`${API}${vUrl}?t=${Date.now()}`);
+        setVidStatus('ready');
+        if (audioRef.current) { audioRef.current.src = `${API}${audioUrl}`; audioRef.current.play().catch(()=>{}); }
+      });
+    } catch (e) {
+      setVidStatus('idle'); setStatusMsg(`Lip-sync failed: ${e.message}`);
+      if (audioRef.current) { audioRef.current.src = `${API}${audioUrl}`; audioRef.current.play().catch(()=>{}); }
+    }
+  };
+
+  const handleSend = async (msg) => {
+    if (!msg || loading) return;
+    setText(''); setError(''); setUserText(msg); setAiText(''); setLoading(true);
+    console.log(`Sending message with gender: ${gender}, premium: ${usePremiumTTS}`);
+    try {
+      const data = await callChat(msg, MODE_PROMPTS[mode], usePremiumTTS, gender);
+      setAiText(data.reply);
+      if (data.audio_url) {
+        if (imageFile) startLipsync(data.audio_url);
+        else { audioRef.current.src=`${API}${data.audio_url}`; audioRef.current.play().catch(()=>{}); }
+      }
+    } catch(e) { setError(e.message); } finally { setLoading(false); }
+  };
+
+  const startRec = async () => {
+    setError('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/ogg';
+      const mr = new MediaRecorder(stream, { mimeType: mime });
+      chunksRef.current = [];
+      mr.ondataavailable = e => { if(e.data.size>0) chunksRef.current.push(e.data); };
+      mr.onstop = () => {
+        stream.getTracks().forEach(t=>t.stop());
+        sendVoice(new Blob(chunksRef.current,{type:mime}), mime);
+      };
+      mr.start(); mediaRef.current = mr; setRecording(true);
+    } catch { setError('Microphone access denied.'); }
+  };
+  const stopRec = () => { mediaRef.current?.stop(); setRecording(false); };
+
+  const sendVoice = async (blob, mime) => {
+    setLoading(true); setError(''); setUserText('🎤 Processing...'); setAiText('');
+    console.log(`Sending voice with gender: ${gender}, premium: ${usePremiumTTS}`);
+    const ext = mime.includes('webm') ? 'webm' : 'ogg';
+    const form = new FormData(); 
+    form.append('audio', blob, `rec.${ext}`);
+    form.append('use_premium_tts', usePremiumTTS.toString());
+    form.append('gender', gender);
+    try {
+      const res = await fetch(`${API}/voice-chat`, { method:'POST', body:form });
+      if (!res.ok) throw new Error((await res.json()).detail || 'Voice chat failed');
+      const data = await res.json();
+      setUserText(data.transcription); setAiText(data.reply);
+      if (data.audio_url) {
+        if (imageFile) startLipsync(data.audio_url);
+        else { audioRef.current.src=`${API}${data.audio_url}`; audioRef.current.play().catch(()=>{}); }
+      }
+    } catch(e) { setError(e.message); setUserText(''); } finally { setLoading(false); }
+  };
+
+  const showVideo = vidStatus==='ready' && videoUrl;
+  return (
+    <>
+      <div className="avatar-box">
+        {showVideo && <video key={videoUrl} src={videoUrl} autoPlay playsInline onEnded={()=>{}} />}
+        {!showVideo && imagePreview && <img src={imagePreview} alt="avatar" />}
+        {!showVideo && !imagePreview && <div className="avatar-placeholder"><div className="icon">🧑</div><p>Upload a face image to get started</p></div>}
+        {(userText||aiText||loading) && (
+          <div className="transcript-overlay">
+            {userText && <div className="transcript-user"><span>You:</span> {userText}</div>}
+            {loading && !aiText && <div className="transcript-ai" style={{color:'#94a3b8',fontStyle:'italic'}}>Thinking...</div>}
+            {aiText && <div className="transcript-ai">{aiText}</div>}
+          </div>
+        )}
+        {vidStatus==='generating' && <div className="vid-badge" style={{color:'#60a5fa'}}><div className="spinner" style={{width:10,height:10}}/>Generating...</div>}
+        {vidStatus==='ready' && <div className="vid-badge" style={{color:'#4ade80'}}>🎬 Live</div>}
+      </div>
+      <div className="upload-row">
+        <label className={`face-upload-btn ${imageFile?'has-image':''}`} style={{flex:1}}>
+          {imageFile ? `✅ ${imageFile.name.slice(0,30)}` : '📷 Upload Face Image'}
+          <input type="file" accept="image/*" onChange={e=>{const f=e.target.files[0];if(!f)return;setImageFile(f);setImagePreview(URL.createObjectURL(f));setVideoUrl(null);setVidStatus('idle');setStatusMsg('');}} />
+        </label>
+        {statusMsg && <div className="error-toast" style={{flex:1}}>{statusMsg}</div>}
+      </div>
+      <div style={{display:'flex',gap:10,alignItems:'center',background:'rgba(255,255,255,.04)',border:'1px solid rgba(255,255,255,.08)',borderRadius:12,padding:'10px 16px'}}>
+        <label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,cursor:'pointer',flex:1}}>
+          <input 
+            type="checkbox" 
+            checked={usePremiumTTS} 
+            onChange={e => setUsePremiumTTS(e.target.checked)}
+            disabled={loading}
+            style={{cursor:'pointer'}}
+          />
+          <span style={{color: usePremiumTTS ? '#4ade80' : '#94a3b8',fontWeight:600}}>
+            {usePremiumTTS ? '✨ Premium Voice (ElevenLabs)' : '🎤 Standard Voice (Piper)'}
+          </span>
+        </label>
+        <div style={{display:'flex',alignItems:'center',gap:8}}>
+          <span style={{fontSize:13,color:'#94a3b8',fontWeight:600}}>Voice:</span>
+          <select 
+            value={gender} 
+            onChange={(e) => setGender(e.target.value)}
+            disabled={loading}
+            style={{fontSize:13,padding:'4px 10px',borderRadius:8,border:'1px solid rgba(255,255,255,.15)',background:'rgba(255,255,255,.08)',color:'#fff',cursor:'pointer',outline:'none'}}
+          >
+            <option value="Man">👨 Man</option>
+            <option value="Woman">👩 Woman</option>
+          </select>
+        </div>
+      </div>
+      {error && <div className="error-toast">⚠️ {error}</div>}
+      <audio ref={audioRef} className="hidden-audio" />
+      <div className="input-bar">
+        <div className="input-inner">
+          <button className={`mic-btn ${recording?'recording':''}`} onClick={recording?stopRec:startRec} disabled={loading&&!recording}>{recording?'⏹':'🎤'}</button>
+          <input className="text-input" placeholder={recording?'🔴 Recording...':'Type your message...'} value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleSend(text);}}} disabled={recording||loading} />
+          <button className="send-btn" onClick={()=>handleSend(text)} disabled={!text.trim()||loading||recording}>➤</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function DebaterCard({ label, color, imagePreview, videoUrl, vidStatus, transcript, isSpeaking, onUpload, imageFile, videoRef, gender, onGenderChange }) {
+  return (
+    <div className={`debater-card ${isSpeaking ? 'active-speaker' : ''}`}>
+      <div className="debater-header">
+        <span style={{color, fontWeight:700}}>{label}</span>
+        {gender && (
+          <select 
+            value={gender} 
+            onChange={(e) => onGenderChange(e.target.value)}
+            style={{marginLeft:8,fontSize:11,padding:'2px 6px',borderRadius:4,border:'1px solid rgba(255,255,255,.15)',background:'rgba(255,255,255,.08)',color:'#fff',cursor:'pointer'}}
+            disabled={isSpeaking}
+          >
+            <option value="Man">👨 Man</option>
+            <option value="Woman">👩 Woman</option>
+          </select>
+        )}
+        {isSpeaking && <span className="turn-badge">🎙 Speaking</span>}
+        {vidStatus === 'generating' && !isSpeaking && (
+          <span style={{marginLeft:'auto',fontSize:11,color:'#60a5fa',display:'flex',alignItems:'center',gap:4}}>
+            <div className="spinner" style={{width:8,height:8}}/>video...
+          </span>
+        )}
+      </div>
+      <div className="debater-video-box">
+        {vidStatus === 'ready' && videoUrl ? (
+          <video 
+            key={videoUrl}
+            ref={videoRef} 
+            src={videoUrl} 
+            playsInline 
+            muted 
+            preload="auto"
+            onLoadedData={() => console.log(`${label} video loaded`)}
+            onError={(e) => console.error(`${label} video error:`, e)}
+            style={{maxHeight:300,width:'100%',objectFit:'contain'}} 
+          />
+        ) : imagePreview ? (
+          <img src={imagePreview} alt={label} style={{maxHeight:300,width:'100%',objectFit:'contain'}} />
+        ) : (
+          <div className="debater-placeholder"><div className="icon">🧑</div><p>Upload {label}'s photo</p></div>
+        )}
+      </div>
+      <div className="debater-transcript">
+        {isSpeaking && !transcript
+          ? <span className="thinking">Generating argument...</span>
+          : transcript || <span className="thinking">Waiting...</span>
+        }
+      </div>
+      <label className={`face-upload-btn ${imageFile ? 'has-image' : ''}`} style={{margin:'10px',borderRadius:8}}>
+        {imageFile ? `✅ ${imageFile.name.slice(0,22)}` : `📷 Upload ${label}'s Photo`}
+        <input type="file" accept="image/*" onChange={onUpload} />
+      </label>
+    </div>
+  );
+}
+
+function DebateMode() {
+  const [topic, setTopic]       = useState('');
+  const [rounds, setRounds]     = useState(2);
+  const [running, setRunning]   = useState(false);
+  const [error, setError]       = useState('');
+  const [activeSpeaker, setActiveSpeaker] = useState(null); // 'A'|'B'|null
+  const [usePremiumTTS, setUsePremiumTTS] = useState(false); // Premium TTS toggle
+
+  const [imgA, setImgA]         = useState(null);
+  const [previewA, setPreviewA] = useState(null);
+  const [genderA, setGenderA]   = useState('Man');
+  const [imgB, setImgB]         = useState(null);
+  const [previewB, setPreviewB] = useState(null);
+  const [genderB, setGenderB]   = useState('Man');
+
+  const [vidA, setVidA]         = useState(null);
+  const [vidStatusA, setVidStatusA] = useState('idle');
+  const [vidB, setVidB]         = useState(null);
+  const [vidStatusB, setVidStatusB] = useState('idle');
+
+  const [textA, setTextA]       = useState('');
+  const [textB, setTextB]       = useState('');
+
+  const audioA = useRef(null);
+  const audioB = useRef(null);
+  const videoA = useRef(null);
+  const videoB = useRef(null);
+  const pollA  = useRef(null);
+  const pollB  = useRef(null);
+  const sessionId = useRef(`debate_${Date.now()}`);
+  const abortRef  = useRef(false);
+
+  useEffect(() => () => {
+    abortRef.current = true;
+    pollA.current && clearInterval(pollA.current);
+    pollB.current && clearInterval(pollB.current);
+  }, []);
+
+  // Detect gender when image uploaded
+  const detectGender = async (file) => {
+    try {
+      const form = new FormData();
+      form.append('image', file);
+      const res = await fetch(`${API}/detect-gender`, { method: 'POST', body: form });
+      if (!res.ok) return 'Man';
+      const d = await res.json();
+      return d.gender;
+    } catch { return 'Man'; }
+  };
+
+  const handleUploadA = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    setImgA(f); setPreviewA(URL.createObjectURL(f));
+    setVidA(null); setVidStatusA('idle');
+    const g = await detectGender(f); 
+    console.log('Debater A detected gender:', g);
+    setGenderA(g);
+  };
+  const handleUploadB = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    setImgB(f); setPreviewB(URL.createObjectURL(f));
+    setVidB(null); setVidStatusB('idle');
+    const g = await detectGender(f); 
+    console.log('Debater B detected gender:', g);
+    setGenderB(g);
+  };
+
+  // Wait for video to be ready — returns promise that resolves when video is ready
+  const waitForVideo = (pollRef, setVid, setVidStatus, vUrl) => new Promise((resolve) => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    pollRef.current = pollUntilReady(vUrl, () => {
+      setVid(`${API}${vUrl}?t=${Date.now()}`);
+      setVidStatus('ready');
+      resolve();
+    });
+  });
+
+  // Play audio with video — returns promise that resolves when audio ends
+  const playAudioWithVideo = (audioRef, videoRef, audioUrl) => new Promise((resolve) => {
+    const audioEl = audioRef.current;
+    const videoEl = videoRef?.current;
+    
+    console.log('playAudioWithVideo called', { audioEl: !!audioEl, videoEl: !!videoEl, audioUrl });
+    
+    if (!audioEl) { 
+      console.warn('No audio element found');
+      resolve(); 
+      return; 
+    }
+
+    let settled = false;
+    const done = () => { 
+      if (!settled) { 
+        settled = true; 
+        console.log('Playback done, cleaning up');
+        if (videoEl) {
+          videoEl.pause();
+          videoEl.currentTime = 0;
+        }
+        if (audioEl) {
+          audioEl.pause();
+        }
+        resolve(); 
+      } 
+    };
+
+    // Reset audio
+    audioEl.pause();
+    audioEl.currentTime = 0;
+    audioEl.onended = done;
+    audioEl.onerror = (e) => {
+      console.error('Audio error:', e);
+      done();
+    };
+    audioEl.src = `${API}${audioUrl}`;
+
+    // Wait for both audio and video to be ready
+    const startPlayback = () => {
+      console.log('Starting playback - audio ready');
+      
+      // If video exists, wait for it to be ready too
+      if (videoEl) {
+        console.log('Video element found, waiting for it to load');
+        
+        const videoReady = () => {
+          console.log('Video ready, starting playback');
+          videoEl.currentTime = 0;
+          
+          // Start video
+          videoEl.play()
+            .then(() => console.log('Video playing successfully'))
+            .catch(err => console.error('Video play error:', err));
+          
+          // Sync video with audio continuously
+          audioEl.ontimeupdate = () => {
+            if (videoEl && !videoEl.paused && Math.abs(videoEl.currentTime - audioEl.currentTime) > 0.3) {
+              console.log('Syncing video to audio', { video: videoEl.currentTime, audio: audioEl.currentTime });
+              videoEl.currentTime = audioEl.currentTime;
+            }
+          };
+          
+          // Start audio
+          startAudio();
+        };
+        
+        // Check if video is already loaded
+        if (videoEl.readyState >= 3) { // HAVE_FUTURE_DATA or better
+          videoReady();
+        } else {
+          videoEl.onloadeddata = videoReady;
+          videoEl.onerror = (e) => {
+            console.error('Video load error:', e);
+            startAudio(); // Play audio anyway
+          };
+        }
+      } else {
+        console.log('No video element, playing audio only');
+        startAudio();
+      }
+    };
+    
+    const startAudio = () => {
+      audioEl.play()
+        .then(() => {
+          console.log('Audio playing, duration:', audioEl.duration);
+          // Safety timeout based on duration
+          const wait = ((audioEl.duration || 10) + 2) * 1000;
+          setTimeout(done, wait);
+        })
+        .catch(err => {
+          console.error('Audio play error:', err);
+          done();
+        });
+    };
+
+    audioEl.onloadeddata = startPlayback;
+    audioEl.load();
+    setTimeout(done, 60000); // Absolute fallback
+  });
+
+  // Start lipsync and return promise that resolves when video is ready
+  const kickLipsyncAndWait = (imageFile, audioUrl, setVid, setVidStatus, pollRef, debaterName) => {
+    console.log(`Starting lipsync for ${debaterName}, audio: ${audioUrl}`);
+    setVidStatus('generating');
+    return generateLipsync(imageFile, audioUrl)
+      .then(vUrl => {
+        console.log(`Lipsync video URL for ${debaterName}: ${vUrl}`);
+        return waitForVideo(pollRef, setVid, setVidStatus, vUrl);
+      })
+      .then(() => {
+        console.log(`Video ready for ${debaterName}`);
+      })
+      .catch((err) => {
+        console.error(`Lipsync failed for ${debaterName}:`, err);
+        setVidStatus('idle');
+        throw err;
+      });
+  };
+
+  // ONE debate step — fetch text+audio+video for one speaker
+  const debateStep = async (speaker, prevText, gender, imageFile) => {
+    console.log(`========================================`);
+    console.log(`DEBATE STEP - Speaker ${speaker}`);
+    console.log(`Gender: ${gender}`);
+    console.log(`Premium TTS: ${usePremiumTTS}`);
+    console.log(`========================================`);
+    
+    const form = new FormData();
+    form.append('topic', topic);
+    form.append('speaker', speaker);
+    form.append('round_num', '1');
+    form.append('session_id', sessionId.current);
+    form.append('previous_text', prevText);
+    form.append('gender', gender);
+    form.append('image', imageFile);  // Send image with each request
+    form.append('use_premium_tts', usePremiumTTS.toString());  // Send premium TTS flag
+
+    const res = await fetch(`${API}/debate-step`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error((await res.json()).detail || 'Debate step failed');
+    const data = await res.json();
+    console.log(`Debate step response for ${speaker}:`, data);
+    return data; // { text, audio_url, video_url }
+  };
+
+  const runDebate = async () => {
+    if (!imgA || !imgB)      { setError('Upload both photos first.'); return; }
+    if (!topic.trim())       { setError('Enter a debate topic.'); return; }
+
+    console.log('Starting debate with genders:', { A: genderA, B: genderB });
+    setError('');
+    setRunning(true);
+    abortRef.current = false;
+    sessionId.current = `debate_${Date.now()}`;
+    
+    // DO NOT CLEAR IMAGES - they persist throughout debate
+    // Only clear text and video states
+    setTextA(''); setTextB('');
+    setVidA(null); setVidB(null);
+    setVidStatusA('idle'); setVidStatusB('idle');
+
+    let prevText = '';
+
+    try {
+      for (let r = 0; r < rounds; r++) {
+        if (abortRef.current) break;
+
+        // ── DEBATER A ──────────────────────────────
+        setActiveSpeaker('A');
+        setTextA('');
+        setVidStatusA('generating');
+
+        const stepA = await debateStep('A', prevText, genderA, imgA);
+        if (abortRef.current) break;
+
+        setTextA(stepA.text);
+        prevText = stepA.text;
+
+        // If video URL is provided, use it directly
+        if (stepA.video_url) {
+          console.log('Debater A video URL:', stepA.video_url);
+          setVidA(`${API}${stepA.video_url}?t=${Date.now()}`);
+          setVidStatusA('ready');
+          // Wait a moment for video element to render
+          await new Promise(r => setTimeout(r, 100));
+        } else {
+          console.log('No video for Debater A, using image fallback');
+          setVidStatusA('idle');
+        }
+        
+        // Play audio with video sync
+        try {
+          await playAudioWithVideo(audioA, videoA, stepA.audio_url);
+        } catch (err) {
+          console.error('Debater A audio error:', err);
+        }
+        
+        if (abortRef.current) break;
+        await new Promise(r => setTimeout(r, 300)); // Short pause between speakers
+
+        // ── DEBATER B ──────────────────────────────
+        setActiveSpeaker('B');
+        setTextB('');
+        setVidStatusB('generating');
+
+        const stepB = await debateStep('B', prevText, genderB, imgB);
+        if (abortRef.current) break;
+
+        setTextB(stepB.text);
+        prevText = stepB.text;
+
+        // If video URL is provided, use it directly
+        if (stepB.video_url) {
+          console.log('Debater B video URL:', stepB.video_url);
+          setVidB(`${API}${stepB.video_url}?t=${Date.now()}`);
+          setVidStatusB('ready');
+          // Wait a moment for video element to render
+          await new Promise(r => setTimeout(r, 100));
+        } else {
+          console.log('No video for Debater B, using image fallback');
+          setVidStatusB('idle');
+        }
+
+        // Play audio with video sync
+        try {
+          await playAudioWithVideo(audioB, videoB, stepB.audio_url);
+        } catch (err) {
+          console.error('Debater B audio error:', err);
+        }
+
+        if (abortRef.current) break;
+        await new Promise(r => setTimeout(r, 300)); // Short pause before next round
+      }
+    } catch (e) {
+      console.error('Debate error:', e);
+      setError(`Debate error: ${e.message}`);
+    } finally {
+      setActiveSpeaker(null);
+      setRunning(false);
+      // Images remain visible - DO NOT CLEAR
+    }
+  };
+
+  const stopDebate = () => {
+    abortRef.current = true;
+    audioA.current?.pause();
+    audioB.current?.pause();
+    setActiveSpeaker(null);
+    setRunning(false);
+  };
+
+  return (
+    <>
+      <div className="debate-setup">
+        <h3>⚔️ Debate Setup</h3>
+        <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+          <input
+            className="text-input"
+            style={{flex:1,minWidth:200,borderRadius:10,padding:'9px 16px'}}
+            placeholder="Enter debate topic e.g. AI will replace humans"
+            value={topic}
+            onChange={e => setTopic(e.target.value)}
+            disabled={running}
+          />
+          <div className="debate-rounds">
+            <label>Rounds:</label>
+            <select value={rounds} onChange={e => setRounds(Number(e.target.value))} disabled={running}>
+              {[1,2,3,4].map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </div>
+          <label style={{display:'flex',alignItems:'center',gap:6,fontSize:13,color:'#94a3b8',cursor:'pointer',userSelect:'none'}}>
+            <input 
+              type="checkbox" 
+              checked={usePremiumTTS} 
+              onChange={e => setUsePremiumTTS(e.target.checked)}
+              disabled={running}
+              style={{cursor:'pointer'}}
+            />
+            <span style={{color: usePremiumTTS ? '#4ade80' : '#94a3b8'}}>
+              {usePremiumTTS ? '✨ Premium Voice (ElevenLabs)' : '🎤 Standard Voice (Piper)'}
+            </span>
+          </label>
+          {!running
+            ? <button className="debate-start-btn" onClick={runDebate} disabled={!topic.trim()||!imgA||!imgB}>
+                ▶ Start Debate
+              </button>
+            : <button className="debate-start-btn" onClick={stopDebate} style={{background:'#ef4444'}}>
+                ⏹ Stop
+              </button>
+          }
+        </div>
+        {error && <div className="error-toast">⚠️ {error}</div>}
+      </div>
+
+      <div className="debate-arena">
+        <DebaterCard label="Debater A" color="#60a5fa"
+          imageFile={imgA} imagePreview={previewA} onUpload={handleUploadA}
+          videoUrl={vidA} vidStatus={vidStatusA} transcript={textA}
+          isSpeaking={activeSpeaker === 'A'}
+          videoRef={videoA}
+          gender={genderA}
+          onGenderChange={setGenderA}
+        />
+        <DebaterCard label="Debater B" color="#f87171"
+          imageFile={imgB} imagePreview={previewB} onUpload={handleUploadB}
+          videoUrl={vidB} vidStatus={vidStatusB} transcript={textB}
+          isSpeaking={activeSpeaker === 'B'}
+          videoRef={videoB}
+          gender={genderB}
+          onGenderChange={setGenderB}
+        />
+      </div>
+
+      <audio ref={audioA} style={{display:'none'}} />
+      <audio ref={audioB} style={{display:'none'}} />
+    </>
+  );
+}
+
+// ── Root App ──────────────────────────────────────────────────────
+function App() {
+  const [mode, setMode] = useState('assistant');
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const unlockRef = useRef(null);
+
+  // Unlock autoplay by playing a real silent audio on first user click
+  const unlockAudio = async () => {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.resume();
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+      await ctx.close();
+    } catch(e) {}
+    setAudioUnlocked(true);
+  };
+
+  if (!audioUnlocked) {
+    return (
+      <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'#0f1117',gap:20}}>
+        <div style={{fontSize:56}}>🤖</div>
+        <h1 style={{fontSize:24,fontWeight:700,color:'#fff'}}>AI Voice Avatar</h1>
+        <p style={{color:'#64748b',fontSize:15}}>Click to enable audio and start</p>
+        <button
+          onClick={unlockAudio}
+          style={{padding:'14px 40px',borderRadius:12,border:'none',background:'#3b82f6',color:'#fff',fontSize:16,fontWeight:700,cursor:'pointer',marginTop:8}}
+        >
+          🔊 Start
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <header>
+        <span style={{fontSize:22}}>🤖</span>
+        <h1>AI Voice Avatar</h1>
+        <div className="badge"><div className="live-dot"/>Live</div>
+      </header>
+      <div className="app">
+        <div className="mode-bar">
+          <label>Mode:</label>
+          <select value={mode} onChange={e=>setMode(e.target.value)}>
+            {MODES.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}
+          </select>
+          <span style={{fontSize:12,color:'#475569',marginLeft:6}}>
+            {mode==='debate' ? 'Upload 2 photos, enter a topic, start the debate' : `Responding as ${MODES.find(m=>m.value===mode)?.label}`}
+          </span>
+        </div>
+        {mode === 'debate' ? <DebateMode /> : <SingleMode mode={mode} />}
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

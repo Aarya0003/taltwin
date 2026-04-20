@@ -1,0 +1,75 @@
+# Environment variables (SENSITIVE - DO NOT COMMIT)
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Generated audio/video files
+backend/assets/audio/*.wav
+backend/assets/audio/*.mp3
+backend/assets/video/*.mp4
+backend/assets/video/*.avi
+!backend/assets/audio/.gitkeep
+!backend/assets/video/.gitkeep
+
+# Generated images (keep structure)
+backend/assets/images/*.jpg
+backend/assets/images/*.png
+backend/assets/images/*.webp
+!backend/assets/images/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Temporary files
+temp/
+tmp/
+*.tmp
+
+# Test files
+test_*.wav
+test_*.mp3
+
+# Piper binary (large file)
+piper/piper.exe
+piper/*.dll
+piper/espeak-ng-data/
+
+# Wav2Lip (if it's a separate clone)
+Wav2Lip/
+
+# Model files (large)
+backend/assets/models/gfpgan_weights/*.pth
+backend/assets/models/*.pth
+
+# Snapshots
+.snapshots/
