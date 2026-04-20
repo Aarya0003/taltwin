@@ -70,6 +70,12 @@ Wav2Lip/
 # Model files (large)
 backend/assets/models/gfpgan_weights/*.pth
 backend/assets/models/*.pth
+backend/gfpgan/weights/*.pth
+gfpgan/weights/*.pth
+
+# Piper voice models (large)
+backend/assets/models/piper/*.onnx
+!backend/assets/models/piper/.gitkeep
 
 # Snapshots
 .snapshots/
