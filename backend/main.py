@@ -22,7 +22,7 @@ from routes.debate import router as debate_router
 from routes.detect_gender import router as gender_router
 
 app = FastAPI(
-    title="AI Voice Avatar API",
+    title="PasteMe API",
     description="Real-time AI voice avatar backend with text chat, voice chat, and lip-sync video generation.",
     version="1.0.0",
 )
@@ -47,7 +47,7 @@ app.include_router(gender_router)
 
 @app.get("/", tags=["Health"])
 async def root():
-    return {"status": "ok", "message": "AI Voice Avatar API is running."}
+    return {"status": "ok", "message": "PasteMe API is running."}
 
 
 @app.get("/app", tags=["Frontend"])

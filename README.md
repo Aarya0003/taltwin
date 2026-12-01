@@ -1,6 +1,8 @@
-# 🎭 AI Voice Avatar - TalTwin
+# 🎭 PasteMe
 
-An advanced AI-powered voice avatar system with lip-sync, debate mode, and hybrid TTS capabilities.
+> PasteMe (formerly Digital Twin v1, earlier TalTwin / AI Voice Avatar).
+
+PasteMe is an advanced AI-powered voice avatar system with lip-sync, debate mode, and hybrid TTS capabilities.
 
 ## ✨ Features
 

@@ -1,4 +1,4 @@
-# AI Voice Avatar — FastAPI Backend
+# PasteMe — FastAPI Backend
 
 ## Quick Start
 
